@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaiSEIA Demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">TAISEIA DEVICE LAB</p>
+        <h1>Device Setting</h1>
+        <p class="subtitle">Serial control and protocol query panel</p>
+      </div>
+      <span id="connectionBadge" class="status-badge">未連線</span>
+    </header>
+
+    <section class="connection-grid card">
+      <label>
+        <span>COM Port</span>
+        <select id="portSelect">
+          <option value="">選擇已授權串口</option>
+        </select>
+      </label>
+      <button id="getPorts" class="button secondary" type="button">Get</button>
+
+      <label>
+        <span>Baud Rate</span>
+        <select id="baudRate">
+          <option>9600</option>
+          <option>2400</option>
+          <option>4800</option>
+          <option>19200</option>
+          <option>38400</option>
+          <option>57600</option>
+          <option>115200</option>
+        </select>
+      </label>
+
+      <button id="openPort" class="button primary" type="button">Open</button>
+      <button id="closePort" class="button danger" type="button" disabled>Close</button>
+    </section>
+
+    <section class="workspace card">
+      <div class="mode-tabs" role="tablist">
+        <button class="tab active" id="queryTab" type="button">Query Mode</button>
+        <button class="tab" id="controlTab" type="button">Control Mode</button>
+      </div>
+
+      <button id="getData" class="button query-button" type="button">Get Data</button>
+
+      <section id="controlPanel" class="control-panel" hidden>
+        <div class="control-title">
+          <div>
+            <p class="eyebrow">CONTROL MODE</p>
+            <h2>設備控制</h2>
+          </div>
+          <span>選擇後立即送出命令</span>
+        </div>
+        <div class="control-grid">
+          <label>
+            <span class="control-label">運轉停止 Service ID（0x00）<button id="readPower" class="icon-button" type="button" title="讀取運轉狀態" aria-label="讀取運轉狀態">↻</button></span>
+            <select id="powerControl">
+              <option value="00">停止</option>
+              <option value="01">運轉</option>
+            </select>
+          </label>
+          <label>
+            <span class="control-label">
+              異常代碼 Service ID（0x29）
+              <button id="readErrorCode" class="icon-button" type="button" title="讀取異常代碼" aria-label="讀取異常代碼">↻</button>
+            </span>
+            <input id="errorCode" value="-- --" readonly>
+          </label>
+          <label>
+            <span class="control-label">運轉模式 Service ID（0x01）<button id="readMode" class="icon-button" type="button" title="讀取運轉模式" aria-label="讀取運轉模式">↻</button></span>
+            <select id="modeControl">
+              <option value="00">冷氣</option>
+              <option value="01">除濕</option>
+              <option value="02">送風</option>
+              <option value="03">自動</option>
+              <option value="04">暖氣</option>
+            </select>
+          </label>
+          <label>
+            <span class="control-label">風速設定 Service ID（0x02）<button id="readFan" class="icon-button" type="button" title="讀取風速" aria-label="讀取風速">↻</button></span>
+            <select id="fanControl">
+              <option value="00">自動</option>
+              <option value="01">靜</option>
+              <option value="02">微</option>
+              <option value="03">弱</option>
+              <option value="04">強</option>
+            </select>
+          </label>
+          <label>
+            <span class="control-label">風量設定 Service ID（0x11）<button id="readDirection" class="icon-button" type="button" title="讀取風向" aria-label="讀取風向">↻</button></span>
+            <select id="directionControl">
+              <option value="00">自動</option>
+              <option value="01">最右</option>
+              <option value="02">右</option>
+              <option value="03">中間</option>
+              <option value="04">左</option>
+              <option value="05">最左</option>
+            </select>
+          </label>
+          <label>
+            <span class="control-label">
+              室內溫度 Service ID（0x04）
+              <button id="readRoomTemperature" class="icon-button" type="button" title="讀取室內溫度" aria-label="讀取室內溫度">↻</button>
+            </span>
+            <input id="roomTemperature" value="-- °C" readonly>
+          </label>
+          <label>
+            <span class="control-label">設定溫度 Service ID（0x03）<button id="readTemperature" class="icon-button" type="button" title="讀取設定溫度" aria-label="讀取設定溫度">↻</button></span>
+            <div class="stepper">
+              <button type="button" data-step="-1" aria-label="降低溫度">−</button>
+              <input id="temperatureControl" type="number" min="16" max="32" step="1" value="26">
+              <button type="button" data-step="1" aria-label="升高溫度">＋</button>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <div id="deviceInfo" class="device-grid">
+        <div class="field-row">
+          <label for="classId">Class ID</label>
+          <input id="classId" type="text" placeholder="例如 00" maxlength="2">
+        </div>
+        <div class="field-row">
+          <label for="saaNet">SAANET Ver.</label>
+          <input id="saaNet" type="text" readonly>
+        </div>
+        <div class="field-row">
+          <label for="baudValue">Baud Rate</label>
+          <input id="baudValue" type="text" readonly>
+        </div>
+        <div class="field-row">
+          <label for="device">Device</label>
+          <input id="device" type="text" readonly>
+        </div>
+        <div class="field-row">
+          <label for="brand">Brand</label>
+          <input id="brand" type="text" readonly>
+        </div>
+        <div class="field-row">
+          <label for="model">Model</label>
+          <input id="model" type="text" readonly>
+        </div>
+      </div>
+
+      <section class="command-panel">
+        <h2>Command</h2>
+        <div id="queryCommandRow" class="command-row">
+          <label for="getCommand">Get Data</label>
+          <select id="getCommand">
+            <option value="06 00 00 FF FF 06">註冊設備資料</option>
+            <option value="06 00 08 FF FF 0E">完整狀態</option>
+            <option value="06 00 07 FF FF 01">功能清單</option>
+            <option value="06 01 00 FF FF 07">讀取電源</option>
+          </select>
+          <button id="sendQuery" class="button primary" type="button">Send</button>
+        </div>
+
+        <div class="command-row data-row">
+          <label for="data1">Send Data</label>
+          <div class="hex-inputs">
+            <input id="data1" aria-label="Data byte 1" value="06" maxlength="2">
+            <input id="data2" aria-label="Data byte 2" value="00" maxlength="2">
+            <input id="data3" aria-label="Data byte 3" value="00" maxlength="2">
+            <input id="data4" aria-label="Data byte 4" value="FF" maxlength="2">
+            <input id="data5" aria-label="Data byte 5" value="FF" maxlength="2">
+            <input id="data6" aria-label="Auto-calculated XOR byte" value="06" maxlength="2" readonly title="由前 5 個 Byte 自動計算 XOR">
+          </div>
+          <button id="sendCustom" class="button secondary" type="button">Send</button>
+        </div>
+      </section>
+    </section>
+
+    <section class="logs card">
+      <div class="log-heading">
+        <div>
+          <p class="eyebrow">SERIAL TRAFFIC</p>
+          <h2>Request</h2>
+        </div>
+        <button id="clearLog" class="button subtle" type="button">清除</button>
+      </div>
+      <textarea id="requestLog" readonly aria-label="Request log"></textarea>
+
+      <div class="log-heading response-heading">
+        <div>
+          <p class="eyebrow">DEVICE RESPONSE</p>
+          <h2>Response</h2>
+        </div>
+      </div>
+      <textarea id="responseLog" readonly aria-label="Response log"></textarea>
+    </section>
+
+    <p id="notice" class="notice" role="status"></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
