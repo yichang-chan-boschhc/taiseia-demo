@@ -302,7 +302,7 @@ function refreshPortList(selected = null) {
     select.append(option);
   });
   select.value = previous;
-  setNotice(ports.length ? `找到 ${ports.length} 個已授權串口` : "尚無已授權串口，請按 Open 選擇裝置");
+  setNotice(ports.length ? `找到 ${ports.length} 個已授權串口` : "尚無已授權串口，請按 Get 選擇裝置");
 }
 
 async function refreshGrantedPorts() {
