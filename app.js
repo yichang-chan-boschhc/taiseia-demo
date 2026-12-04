@@ -296,7 +296,9 @@ function refreshPortList() {
     const info = port.getInfo?.() ?? {};
     const option = document.createElement("option");
     option.value = String(index);
-    option.textContent = `Serial ${index + 1}${info.usbVendorId ? ` · VID ${info.usbVendorId.toString(16)}` : ""}`;
+    const vid = info.usbVendorId ? `VID ${info.usbVendorId.toString(16).toUpperCase().padStart(4, "0")}` : "USB/Serial";
+    const pid = info.usbProductId ? ` · PID ${info.usbProductId.toString(16).toUpperCase().padStart(4, "0")}` : "";
+    option.textContent = `Serial ${index + 1} · ${vid}${pid}`;
     select.append(option);
   });
   select.value = previous;
@@ -308,14 +310,24 @@ async function loadPorts() {
     setNotice("此瀏覽器不支援 Web Serial，請使用 Chrome 或 Edge。", true);
     return;
   }
-  ports.splice(0, ports.length, ...(await navigator.serial.getPorts()));
-  refreshPortList();
+  try {
+    const selected = await navigator.serial.requestPort();
+    ports.splice(0, ports.length, ...(await navigator.serial.getPorts()));
+    if (!ports.includes(selected)) ports.push(selected);
+    refreshPortList();
+    $("portSelect").value = String(ports.indexOf(selected));
+    state.port = selected;
+    setNotice("COM Port 已帶入，正在連線");
+    await openPort();
+  } catch (error) {
+    if (error.name !== "NotFoundError") setNotice(`選擇串口失敗：${error.message}`, true);
+  }
 }
 
 async function openPort() {
   try {
     if (!("serial" in navigator)) throw new Error("請使用桌面版 Chrome 或 Edge 開啟此頁");
-    let port = ports[Number($("portSelect").value)];
+    let port = ports[Number($("portSelect").value)] ?? state.port;
     if (!port) port = await navigator.serial.requestPort();
     await port.open({ baudRate: Number($("baudRate").value), dataBits: 8, parity: "none", stopBits: 1 });
     state.port = port;
