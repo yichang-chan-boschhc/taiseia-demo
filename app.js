@@ -288,9 +288,9 @@ function applyStoredControlValues() {
   });
 }
 
-function refreshPortList() {
+function refreshPortList(selected = null) {
   const select = $("portSelect");
-  const previous = select.value;
+  const previous = selected === null ? select.value : String(ports.indexOf(selected));
   select.innerHTML = '<option value="">選擇已授權串口</option>';
   ports.forEach((port, index) => {
     const info = port.getInfo?.() ?? {};
@@ -305,6 +305,14 @@ function refreshPortList() {
   setNotice(ports.length ? `找到 ${ports.length} 個已授權串口` : "尚無已授權串口，請按 Open 選擇裝置");
 }
 
+async function refreshGrantedPorts() {
+  if (!("serial" in navigator)) {
+    return;
+  }
+  ports.splice(0, ports.length, ...(await navigator.serial.getPorts()));
+  refreshPortList();
+}
+
 async function loadPorts() {
   if (!("serial" in navigator)) {
     setNotice("此瀏覽器不支援 Web Serial，請使用 Chrome 或 Edge。", true);
@@ -312,10 +320,9 @@ async function loadPorts() {
   }
   try {
     const selected = await navigator.serial.requestPort();
-    ports.splice(0, ports.length, ...(await navigator.serial.getPorts()));
+    await refreshGrantedPorts();
     if (!ports.includes(selected)) ports.push(selected);
-    refreshPortList();
-    $("portSelect").value = String(ports.indexOf(selected));
+    refreshPortList(selected);
     state.port = selected;
     setNotice("COM Port 已帶入，正在連線");
     await openPort();
@@ -504,5 +511,5 @@ $("readFan").addEventListener("click", () => sendServiceRead(0x02));
 $("readDirection").addEventListener("click", () => sendServiceRead(0x11));
 $("readTemperature").addEventListener("click", () => sendServiceRead(0x03));
 
-loadPorts();
+refreshGrantedPorts();
 updateXor();
