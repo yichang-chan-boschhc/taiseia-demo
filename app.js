@@ -541,7 +541,7 @@ $("serviceSearch").addEventListener("input", () => {
   $("serviceCount").textContent = `顯示 ${matches} / ${rows.length} 行`;
   $("serviceEmpty").hidden = matches !== 0;
 });
-$("getData").addEventListener("click", () => sendHex($("getCommand").value));
+$("getData").addEventListener("click", () => sendHex("06 00 00 FF FF 06"));
 $("sendQuery").addEventListener("click", () => sendHex($("getCommand").value));
 $("sendCustom").addEventListener("click", () => {
   const hex = [1, 2, 3, 4, 5, 6].map((index) => $(`data${index}`).value).join(" ");
