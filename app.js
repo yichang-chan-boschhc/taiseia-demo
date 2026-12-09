@@ -9,6 +9,7 @@ const state = {
   receiveBuffer: [],
   logBuffer: [],
   logTimer: null,
+  registrationResponsePending: false,
   controlValues: {},
   localControlUntil: {}
 };
@@ -99,9 +100,9 @@ function parseRegistrationResponse(bytes, lengthPrefixed = false) {
   };
   const deviceId = (bytes[6] << 8) | bytes[7];
   const brand = readNullTerminatedAscii(bytes, 8);
-  if (!brand) return false;
+  if (!brand || !brand.text) return false;
   const model = readNullTerminatedAscii(bytes, brand.next);
-  if (!model) return false;
+  if (!model || !model.text) return false;
 
   const classNames = {
     0x0000: "0 : 家庭電器"
@@ -126,15 +127,17 @@ function parseRegistrationResponse(bytes, lengthPrefixed = false) {
 }
 
 function consumeRegistrationResponses() {
+  if (!state.registrationResponsePending) return;
+
   let offset = 0;
   while (offset < state.receiveBuffer.length) {
     const frameLength = state.receiveBuffer[offset];
     if (frameLength >= 26 && state.receiveBuffer.length - offset >= frameLength) {
       const candidate = new Uint8Array(state.receiveBuffer.slice(offset, offset + frameLength));
       if (parseRegistrationResponse(candidate, true)) {
+        state.registrationResponsePending = false;
         state.receiveBuffer.splice(0, offset + frameLength);
-        offset = 0;
-        continue;
+        return;
       }
     }
     offset++;
@@ -148,6 +151,7 @@ function consumeRegistrationResponses() {
     for (let length = 26; length <= state.receiveBuffer.length; length++) {
       const candidate = new Uint8Array(state.receiveBuffer.slice(0, length));
       if (parseRegistrationResponse(candidate)) {
+        state.registrationResponsePending = false;
         consumed = length;
         break;
       }
@@ -155,7 +159,7 @@ function consumeRegistrationResponses() {
 
     if (consumed === 0) break;
     state.receiveBuffer.splice(0, consumed);
-    start = state.receiveBuffer.indexOf(0x84);
+    return;
   }
 }
 
@@ -401,6 +405,7 @@ async function closePort() {
     await state.port?.close();
   } finally {
     state.port = state.reader = state.writer = null;
+    state.registrationResponsePending = false;
     $("connectionBadge").textContent = "未連線";
     $("connectionBadge").classList.remove("connected");
     $("openPort").disabled = false;
@@ -415,9 +420,14 @@ async function sendHex(hex) {
     if (!bytes.length) throw new Error("請輸入要送出的 HEX");
     appendLog("requestLog", bytes);
     if (!state.writer) throw new Error("請先連接串口；封包已先記錄在 Request");
+    state.registrationResponsePending = bytes.length === 6 &&
+      bytes[0] === 0x06 && bytes[1] === 0x00 && bytes[2] === 0x00 &&
+      bytes[3] === 0xff && bytes[4] === 0xff;
+    if (state.registrationResponsePending) state.receiveBuffer.length = 0;
     await state.writer.write(bytes);
     setNotice("封包已送出");
   } catch (error) {
+    state.registrationResponsePending = false;
     setNotice(error.message, true);
   }
 }

@@ -9,6 +9,7 @@ TaiSEIA Device Setting 瀏覽器操作介面，支援：
 - TaiSEIA 查詢與控制命令
 - Get Data 預設註冊設備資料：`06 00 00 FF FF 06`（最後一個 byte 為 XOR）
 - 設備註冊回覆解析：依封包長度等待完整資料並驗證 XOR，兼容舊格式
+- 完整狀態回覆不會覆寫設備註冊資訊欄位
 - 自訂六位元組 HEX 封包
 - Request / Response 時間戳記錄
 - 電腦與手機響應式版面
