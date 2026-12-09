@@ -132,7 +132,11 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent); box-sha
 .service-note { padding: 11px 14px; border-radius: 8px; background: var(--accent-soft); }
 .service-count { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
 .service-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.service-table { width: 100%; min-width: 700px; border-collapse: collapse; text-align: left; font-size: 13px; line-height: 1.6; }
+.service-table { width: 100%; min-width: 760px; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 13px; line-height: 1.6; }
+.service-table th:nth-child(1) { width: 14%; }
+.service-table th:nth-child(2) { width: 24%; }
+.service-table th:nth-child(3) { width: 17%; }
+.service-table th:nth-child(4) { width: 45%; }
 .service-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .service-table th, .service-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .service-table thead th { background: var(--panel); color: #536276; white-space: nowrap; }
