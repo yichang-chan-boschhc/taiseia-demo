@@ -405,12 +405,18 @@ async function sendHex(hex) {
 
 function setMode(mode) {
   state.mode = mode;
-  $("queryTab").classList.toggle("active", mode === "query");
-  $("controlTab").classList.toggle("active", mode === "control");
+  for (const [tab, tabMode] of [["queryTab", "query"], ["controlTab", "control"], ["serviceTab", "reference"]]) {
+    const active = mode === tabMode;
+    $(tab).classList.toggle("active", active);
+    $(tab).setAttribute("aria-pressed", String(active));
+  }
+  $("serviceReference").hidden = mode !== "reference";
+  $("getData").hidden = mode !== "query";
+  $("commandPanel").hidden = mode === "reference";
+  $("logs").hidden = mode === "reference";
   $("controlPanel").hidden = mode !== "control";
   $("deviceInfo").hidden = mode !== "query";
   $("queryCommandRow").hidden = mode === "control";
-  $("getData").textContent = mode === "query" ? "Get Data" : "Read Current State";
   if (mode === "control") {
     applyStoredControlValues();
     setNotice(Object.keys(state.controlValues).length
@@ -467,11 +473,45 @@ document.querySelectorAll(".hex-inputs input").forEach((input) => {
   });
 });
 
+function expandServiceRows() {
+  [...$("serviceRows").rows].forEach((row) => {
+    const baseId = row.cells[0].textContent.toLowerCase();
+    const access = row.cells[2].textContent;
+    row.dataset.baseId = baseId;
+    if (access === "R/W") {
+      const writeRow = row.cloneNode(true);
+      writeRow.classList.add("service-write");
+      writeRow.cells[0].textContent = `0x${(parseInt(baseId, 16) + 0x80).toString(16).padStart(2, "0").toUpperCase()}`;
+      writeRow.cells[2].textContent = "寫入 (W)";
+      row.cells[2].textContent = "讀取 (R)";
+      row.after(writeRow);
+    } else if (access === "R") {
+      row.cells[2].textContent = "讀取 (R)";
+    }
+  });
+}
+
 $("getPorts").addEventListener("click", loadPorts);
 $("openPort").addEventListener("click", openPort);
 $("closePort").addEventListener("click", closePort);
 $("queryTab").addEventListener("click", () => setMode("query"));
 $("controlTab").addEventListener("click", () => setMode("control"));
+$("serviceTab").addEventListener("click", () => setMode("reference"));
+$("serviceSearch").addEventListener("input", () => {
+  const query = $("serviceSearch").value.trim().toLowerCase().replace(/^h['’]/, "0x");
+  const exactId = /^(?:0x)?[0-9a-f]{2}$/.test(query) ? `0x${query.replace(/^0x/, "")}` : null;
+  const rows = [...$("serviceRows").rows];
+  let matches = 0;
+  rows.forEach((row) => {
+    const match = exactId
+      ? row.cells[0].textContent.toLowerCase() === exactId || row.dataset.baseId === exactId
+      : row.textContent.toLowerCase().includes(query);
+    row.hidden = !match;
+    if (match) matches++;
+  });
+  $("serviceCount").textContent = `顯示 ${matches} / ${rows.length} 行`;
+  $("serviceEmpty").hidden = matches !== 0;
+});
 $("getData").addEventListener("click", () => sendHex($("getCommand").value));
 $("sendQuery").addEventListener("click", () => sendHex($("getCommand").value));
 $("sendCustom").addEventListener("click", () => {
@@ -513,3 +553,5 @@ $("readTemperature").addEventListener("click", () => sendServiceRead(0x03));
 
 refreshGrantedPorts();
 updateXor();
+expandServiceRows();
+$("serviceSearch").dispatchEvent(new Event("input"));

@@ -43,12 +43,73 @@
     </section>
 
     <section class="workspace card">
-      <div class="mode-tabs" role="tablist">
-        <button class="tab active" id="queryTab" type="button">Query Mode</button>
-        <button class="tab" id="controlTab" type="button">Control Mode</button>
+      <div class="mode-tabs" aria-label="操作模式">
+        <button class="tab active" id="queryTab" type="button" aria-pressed="true">Query Mode</button>
+        <button class="tab" id="controlTab" type="button" aria-pressed="false">Control Mode</button>
+        <button class="tab" id="serviceTab" type="button" aria-pressed="false">Service ID 說明</button>
       </div>
 
       <button id="getData" class="button query-button" type="button">Get Data</button>
+
+      <section id="serviceReference" class="service-reference" aria-labelledby="serviceTitle" hidden>
+        <div class="service-heading">
+          <div>
+            <p class="eyebrow">SERVICE ID REFERENCE</p>
+            <h2 id="serviceTitle">Service ID 說明</h2>
+            <p>依提供的對照表整理。H'XX 表示十六進位，與 0xXX 相同；R 為讀取、R/W 為讀寫。</p>
+          </div>
+          <div class="service-search">
+            <label for="serviceSearch">搜尋 ID 或功能</label>
+            <input id="serviceSearch" type="search" placeholder="例如 0x02、H'02、風速">
+          </div>
+        </div>
+        <p class="service-note">此分頁僅供查閱，不會送出命令；「未標示」代表原圖未註明權限，實際支援項目依設備而異。</p>
+        <p id="serviceCount" class="service-count" aria-live="polite"></p>
+        <div class="service-table-wrap">
+          <table class="service-table">
+            <caption>Service ID 功能與參數值對照表</caption>
+            <thead><tr><th scope="col">Service ID</th><th scope="col">功能</th><th scope="col">權限</th><th scope="col">參數／說明</th></tr></thead>
+            <tbody id="serviceRows">
+              <tr><th scope="row">0x00</th><td>電源控制功能</td><td>R/W</td><td>0：關閉電源；1：開啟電源</td></tr>
+              <tr><th scope="row">0x01</th><td>運轉模式設定功能</td><td>R/W</td><td>冷暖型：0 冷氣、1 除濕、2 送風、3 自控、4 暖氣<br>冷專型：0 冷氣、1 除濕、2 送風</td></tr>
+              <tr><th scope="row">0x02</th><td>風速設定功能</td><td>R/W</td><td>家用冷氣、暖氣：0 自動、1 靜、2 微、3 弱、4 強<br>除濕：2 微、1 靜<br>送風：4 強、3 弱、2 微、1 靜<br>自控：0 自動、2 微、1 靜</td></tr>
+              <tr><th scope="row">0x03</th><td>溫度設定功能</td><td>R/W</td><td>冷氣、除濕、暖氣：16～32 度；送風、自動：不可設溫</td></tr>
+              <tr><th scope="row">0x04</th><td>室內溫度顯示功能</td><td>R</td><td>顯示室內溫度值</td></tr>
+              <tr><th scope="row">0x06</th><td>舒眠模式剩餘時間設定功能</td><td>R/W</td><td>0：關閉舒眠模式；非 0 之值代表舒眠時間</td></tr>
+              <tr><th scope="row">0x08</th><td>空氣清淨功能（電離淨化）</td><td>R/W</td><td>0：關閉；1：開啟</td></tr>
+              <tr><th scope="row">0x0E</th><td>關閉上下吹風自動轉向功能</td><td>R/W</td><td>0：關閉；1：開啟</td></tr>
+              <tr><th scope="row">0x11</th><td>設定左右吹風轉向段數功能</td><td>R/W</td><td>0：自動；1：最右；2：右；3：中間；4：左；5：最左</td></tr>
+              <tr><th scope="row">0x13</th><td>濕度設定功能</td><td>未標示</td><td>設定濕度設定值</td></tr>
+              <tr><th scope="row">0x14</th><td>室內濕度顯示功能</td><td>未標示</td><td>顯示室內濕度值</td></tr>
+              <tr><th scope="row">0x17</th><td>機體防霉控制設定</td><td>R/W</td><td>0：關閉防霉；1：開啟防霉（限冷氣模式）</td></tr>
+              <tr><th scope="row">0x1A</th><td>快速運轉功能</td><td>R/W</td><td>0：關閉；1：開啟</td></tr>
+              <tr><th scope="row">0x1B</th><td>節電運轉功能</td><td>R/W</td><td>0：關閉；1：開啟。開啟時溫度設定僅能調整 26～28 度（冷氣）、18～22 度（暖氣）</td></tr>
+              <tr><th scope="row">0x1D</th><td>有線控制器、無線遙控器禁止功能</td><td>未標示</td><td>0x00：允許；0x1E：僅運轉／停止可操作；0x1F：全禁止；0x3F：僅停止可操作</td></tr>
+              <tr><th scope="row">0x1E</th><td>通信控制提示音功能</td><td>R/W</td><td>0：有聲；1：無聲</td></tr>
+              <tr><th scope="row">0x1F</th><td>機體顯示模式設定</td><td>R/W</td><td>0：亮；1：暗；2：關；3：全關</td></tr>
+              <tr><th scope="row">0x20</th><td>保濕模式設定功能</td><td>R/W</td><td>0：無；1：低；2：高（限冷氣模式）</td></tr>
+              <tr><th scope="row">0x28</th><td>室外累積用電量</td><td>R/W</td><td>讀取目前累積電量（單位 0.1 kWh）；W：0 清除電量累積</td></tr>
+              <tr><th scope="row">0x29</th><td>故障訊息碼</td><td>R</td><td>0：正常；非 0：故障訊息碼（商用機以 16 進制顯示）</td></tr>
+              <tr><th scope="row">0x30</th><td>濾網清洗累積運轉小時</td><td>R/W</td><td>讀取目前累計運轉小時數；W：0 重置運轉小時數</td></tr>
+              <tr><th scope="row">0x36</th><td>空氣品質指標</td><td>未標示</td><td>0：無（OFF）；1：綠；2：黃；3：橘；4：紅；5：紫；6：褐紅</td></tr>
+              <tr><th scope="row">0x39</th><td>洗淨開關設定</td><td>R/W</td><td>0：關閉；1：開啟</td></tr>
+              <tr><th scope="row">0x3A</th><td>洗淨提示</td><td>R</td><td>0：正常狀態；1：需清洗狀態</td></tr>
+              <tr><th scope="row">0x3B</th><td>洗淨狀態</td><td>R</td><td>0：正常；1：洗淨中第一階段；2：洗淨中第二階段</td></tr>
+              <tr><th scope="row">0x37</th><td>PM2.5 數值</td><td>R</td><td>顯示 PM2.5 數值</td></tr>
+              <tr><th scope="row">0x3C</th><td>電離抑菌</td><td>R/W</td><td>0：關閉；1：開啟</td></tr>
+              <tr><th scope="row">0x3D</th><td>體感</td><td>R/W</td><td>0：舒適；1：保濕（限冷氣模式）</td></tr>
+              <tr><th scope="row">0x40</th><td>凍結洗淨模式設定</td><td>R/W</td><td>1：C1；2：C2；3：C3；4：C4；5：C5；6：C6</td></tr>
+              <tr><th scope="row">0x41</th><td>室外機凍結洗淨設定</td><td>R/W</td><td>0：關閉；1：開啟</td></tr>
+              <tr><th scope="row">0x43</th><td>智能防霉提示</td><td>R</td><td>0：正常狀態；1：需清洗</td></tr>
+              <tr><th scope="row">0x44</th><td>智能防霉模式</td><td>R/W</td><td>0：P1；1：P2；2：P3；3：P4；4：P5；5：P6</td></tr>
+              <tr><th scope="row">0x45</th><td>防霉運轉開關</td><td>R/W</td><td>0：關閉；1：開啟</td></tr>
+              <tr><th scope="row">0x46</th><td>智能防霉剩餘時間讀取</td><td>R</td><td>顯示剩餘時間（分）</td></tr>
+              <tr><th scope="row">0x47</th><td>凍結洗淨剩餘時間讀取</td><td>R</td><td>顯示剩餘時間（分）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p id="serviceEmpty" class="service-empty" hidden>找不到符合的 Service ID。</p>
+      </section>
 
       <section id="controlPanel" class="control-panel" hidden>
         <div class="control-title">
@@ -149,7 +210,7 @@
         </div>
       </div>
 
-      <section class="command-panel">
+      <section id="commandPanel" class="command-panel">
         <h2>Command</h2>
         <div id="queryCommandRow" class="command-row">
           <label for="getCommand">Get Data</label>
@@ -177,7 +238,7 @@
       </section>
     </section>
 
-    <section class="logs card">
+    <section id="logs" class="logs card">
       <div class="log-heading">
         <div>
           <p class="eyebrow">SERIAL TRAFFIC</p>
@@ -198,6 +259,6 @@
 
     <p id="notice" class="notice" role="status"></p>
   </main>
-  <script src="app.js?v=20261204b"></script>
+  <script src="app.js?v=20261209b"></script>
 </body>
 </html>
