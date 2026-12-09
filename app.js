@@ -75,10 +75,6 @@ function checksumIsValid(bytes) {
   return bytes.length > 1 && bytes.reduce((checksum, byte) => checksum ^ byte, 0) === 0;
 }
 
-function isRegistrationResponseHeader(byte) {
-  return byte === 0x84 || byte === 0x4c;
-}
-
 function readNullTerminatedAscii(bytes, start) {
   const end = bytes.indexOf(0, start);
   if (end < start) return null;
@@ -88,8 +84,10 @@ function readNullTerminatedAscii(bytes, start) {
   };
 }
 
-function parseRegistrationResponse(bytes) {
-  if (bytes.length < 26 || !isRegistrationResponseHeader(bytes[0]) || !checksumIsValid(bytes)) return false;
+function parseRegistrationResponse(bytes, lengthPrefixed = false) {
+  if (bytes.length < 26 ||
+      (lengthPrefixed && bytes[0] !== bytes.length) ||
+      !checksumIsValid(bytes)) return false;
 
   const classId = (bytes[1] << 8) | bytes[2];
   const version = `${bytes[3]}.${bytes[4]}`;
@@ -127,6 +125,40 @@ function parseRegistrationResponse(bytes) {
   return true;
 }
 
+function consumeRegistrationResponses() {
+  let offset = 0;
+  while (offset < state.receiveBuffer.length) {
+    const frameLength = state.receiveBuffer[offset];
+    if (frameLength >= 26 && state.receiveBuffer.length - offset >= frameLength) {
+      const candidate = new Uint8Array(state.receiveBuffer.slice(offset, offset + frameLength));
+      if (parseRegistrationResponse(candidate, true)) {
+        state.receiveBuffer.splice(0, offset + frameLength);
+        offset = 0;
+        continue;
+      }
+    }
+    offset++;
+  }
+
+  let start = state.receiveBuffer.indexOf(0x84);
+  while (start >= 0) {
+    if (start > 0) state.receiveBuffer.splice(0, start);
+
+    let consumed = 0;
+    for (let length = 26; length <= state.receiveBuffer.length; length++) {
+      const candidate = new Uint8Array(state.receiveBuffer.slice(0, length));
+      if (parseRegistrationResponse(candidate)) {
+        consumed = length;
+        break;
+      }
+    }
+
+    if (consumed === 0) break;
+    state.receiveBuffer.splice(0, consumed);
+    start = state.receiveBuffer.indexOf(0x84);
+  }
+}
+
 function processReceivedBytes(value) {
   state.receiveBuffer.push(...value);
   state.logBuffer.push(...value);
@@ -135,24 +167,7 @@ function processReceivedBytes(value) {
   parseRoomTemperatureResponse(new Uint8Array(state.receiveBuffer));
   parseControlServiceResponses(new Uint8Array(state.receiveBuffer));
   parseFullStatusResponse();
-
-  let start = state.receiveBuffer.findIndex(isRegistrationResponseHeader);
-  while (start >= 0) {
-    if (start > 0) state.receiveBuffer.splice(0, start);
-
-    let consumed = 0;
-    for (let length = 26; length <= state.receiveBuffer.length; length++) {
-      const candidate = new Uint8Array(state.receiveBuffer.slice(0, length));
-      if (checksumIsValid(candidate) && parseRegistrationResponse(candidate)) {
-        consumed = length;
-        break;
-      }
-    }
-
-    if (consumed === 0) break;
-    state.receiveBuffer.splice(0, consumed);
-    start = state.receiveBuffer.findIndex(isRegistrationResponseHeader);
-  }
+  consumeRegistrationResponses();
 
   if (state.receiveBuffer.length > 2048) {
     state.receiveBuffer.splice(0, state.receiveBuffer.length - 2048);

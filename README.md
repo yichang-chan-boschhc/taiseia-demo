@@ -7,7 +7,7 @@ TaiSEIA Device Setting 瀏覽器操作介面，支援：
 - Web Serial COM Port 連線
 - 9600 8N1 預設串口參數
 - TaiSEIA 查詢與控制命令
-- 設備註冊回覆（0x84 / 0x4C）解析
+- 設備註冊回覆解析：依封包長度等待完整資料並驗證 XOR，兼容舊格式
 - 自訂六位元組 HEX 封包
 - Request / Response 時間戳記錄
 - 電腦與手機響應式版面
