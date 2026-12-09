@@ -7,6 +7,7 @@ TaiSEIA Device Setting 瀏覽器操作介面，支援：
 - Web Serial COM Port 連線
 - 9600 8N1 預設串口參數
 - TaiSEIA 查詢與控制命令
+- Get Data 預設讀取電源：`06 01 00 FF FF 07`（最後一個 byte 為 XOR）
 - 設備註冊回覆解析：依封包長度等待完整資料並驗證 XOR，兼容舊格式
 - 自訂六位元組 HEX 封包
 - Request / Response 時間戳記錄

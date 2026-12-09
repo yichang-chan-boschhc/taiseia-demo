@@ -571,6 +571,6 @@ $("readDirection").addEventListener("click", () => sendServiceRead(0x11));
 $("readTemperature").addEventListener("click", () => sendServiceRead(0x03));
 
 refreshGrantedPorts();
-updateXor();
+syncCustomData($("getCommand").value);
 expandServiceRows();
 $("serviceSearch").dispatchEvent(new Event("input"));
