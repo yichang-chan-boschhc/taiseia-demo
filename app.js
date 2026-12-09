@@ -108,12 +108,9 @@ function parseRegistrationResponse(bytes, lengthPrefixed = false) {
     0x0000: "0 : 家庭電器"
   };
   const deviceNames = {
-    0x0001: "1 : 冷氣機",
-    0x0002: "2 : 洗衣機",
-    0x0003: "3 : 除濕機",
-    0x0004: "4 : 空氣清淨機",
-    0x0005: "5 : 全熱交換器",
-    0x0006: "6 : 電風扇"
+    0x0000: "0 : 空調機",
+    0x0004: "4 : 除濕機",
+    0x000e: "14 : 全熱交換器"
   };
 
   $("classId").value = classNames[classId] ?? `0x${classId.toString(16).padStart(4, "0")}`;
