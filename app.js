@@ -75,6 +75,10 @@ function checksumIsValid(bytes) {
   return bytes.length > 1 && bytes.reduce((checksum, byte) => checksum ^ byte, 0) === 0;
 }
 
+function isRegistrationResponseHeader(byte) {
+  return byte === 0x84 || byte === 0x4c;
+}
+
 function readNullTerminatedAscii(bytes, start) {
   const end = bytes.indexOf(0, start);
   if (end < start) return null;
@@ -85,7 +89,7 @@ function readNullTerminatedAscii(bytes, start) {
 }
 
 function parseRegistrationResponse(bytes) {
-  if (bytes.length < 26 || bytes[0] !== 0x84 || !checksumIsValid(bytes)) return false;
+  if (bytes.length < 26 || !isRegistrationResponseHeader(bytes[0]) || !checksumIsValid(bytes)) return false;
 
   const classId = (bytes[1] << 8) | bytes[2];
   const version = `${bytes[3]}.${bytes[4]}`;
@@ -132,7 +136,7 @@ function processReceivedBytes(value) {
   parseControlServiceResponses(new Uint8Array(state.receiveBuffer));
   parseFullStatusResponse();
 
-  let start = state.receiveBuffer.indexOf(0x84);
+  let start = state.receiveBuffer.findIndex(isRegistrationResponseHeader);
   while (start >= 0) {
     if (start > 0) state.receiveBuffer.splice(0, start);
 
@@ -147,7 +151,7 @@ function processReceivedBytes(value) {
 
     if (consumed === 0) break;
     state.receiveBuffer.splice(0, consumed);
-    start = state.receiveBuffer.indexOf(0x84);
+    start = state.receiveBuffer.findIndex(isRegistrationResponseHeader);
   }
 
   if (state.receiveBuffer.length > 2048) {
